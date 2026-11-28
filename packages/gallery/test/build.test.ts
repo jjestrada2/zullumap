@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSite } from '../src/build';
@@ -69,5 +70,20 @@ describe('buildSite', () => {
     cpSync(join(TEMPLATES, 'risograph-choropleth'), join(dir, 'risograph-choropleth'), { recursive: true });
     writeFileSync(join(dir, 'risograph-choropleth', 'overlay.html'), '<script>x</script>');
     expect(() => buildSite(opts({ templatesDir: dir }))).toThrow(/<script> tags are not allowed/);
+  });
+
+  test('publishes each template version to the registry with an index of versions and checksums (eng review D10)', () => {
+    const o = opts();
+    buildSite(o);
+    const index = JSON.parse(read(o.outDir, 'registry/index.json'));
+    const entry = index.templates['risograph-choropleth'];
+    expect(entry.newest).toBe('1.0.0');
+    const files = entry.versions['1.0.0'].files as Record<string, string>;
+    expect(Object.keys(files).sort()).toEqual(['deck.json', 'manifest.json', 'overlay.html']);
+    for (const [f, hash] of Object.entries(files)) {
+      const body = readFileSync(join(o.outDir, 'registry/risograph-choropleth/1.0.0', f));
+      expect(hash).toBe(`sha256-${createHash('sha256').update(body).digest('hex')}`);
+    }
+    expect(existsSync(join(o.outDir, 'registry/risograph-choropleth/1.0.0/preview'))).toBe(false);
   });
 });

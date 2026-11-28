@@ -7,7 +7,9 @@ import type { RenderArgs } from './args';
 export { GALLERY_HOST } from '@zullumap/core';
 const LARGE_DATA_BYTES = 20 * 1024 * 1024;
 
-export type RenderOptions = Omit<RenderArgs, 'open' | 'options'> & {
+export type RenderOptions = Omit<RenderArgs, 'open' | 'options' | 'templateDir'> & {
+  /** The template folder: given with --template-dir, or the registry's cached copy. */
+  templateDir: string;
   /** --options file with choices. */
   options?: string;
   /** Choices passed directly (remix re-applies the recipe's); an --options file overrides them. */

@@ -5,6 +5,7 @@ import type { RemixArgs } from './args';
 import { resolveMapping } from './mapping';
 import { loadTemplateDir, render, type RenderResult } from './render';
 import { loadRecipe } from './source';
+import { registryOptions, resolveTemplate } from './registry';
 
 export type RemixOptions = Omit<RemixArgs, 'open'>;
 
@@ -23,7 +24,14 @@ export async function remix(o: RemixOptions, assets: PageAssets): Promise<Render
   if (o.template && (o.template.id !== recipe.template.id || o.template.version !== recipe.template.version)) {
     notes.push(`Using ${o.template.id}@${o.template.version} instead of ${recipe.template.version === o.template.version ? recipe.template.id : recipe.template.version}`);
   }
-  const t = loadTemplateDir(o.templateDir);
+  let templateDir = o.templateDir;
+  if (!templateDir) {
+    // Registry: a version that's gone stops here, naming the newest and offering --template (design).
+    const r = await resolveTemplate(wanted, registryOptions());
+    templateDir = r.dir;
+    notes.push(...r.notes);
+  }
+  const t = loadTemplateDir(templateDir);
   const m = manifestSchema.parse(t.manifest);
   if (!o.template && (m.id !== recipe.template.id || m.version !== recipe.template.version)) {
     const has = m.id === recipe.template.id ? `has version ${m.version}` : `holds template ${m.id}`;
@@ -33,7 +41,7 @@ export async function remix(o: RemixOptions, assets: PageAssets): Promise<Render
 
   const { mapping, notes: mapNotes } = resolveMapping({ slots: m.slots, stored: recipe.mapping, overrides: o.mapping, columns: columnsOf(o.data) });
   const result = render({
-    template: { id: wanted.id, version: wanted.version }, templateDir: o.templateDir, data: o.data, mapping,
+    template: { id: wanted.id, version: wanted.version }, templateDir, data: o.data, mapping,
     title: o.title, out: o.out ?? folderForTitle(o.title), recipe: o.recipe, choices: { ...recipe.choices },
   }, assets);
   return { ...result, notes: [...notes, ...mapNotes] };

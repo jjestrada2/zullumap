@@ -3,7 +3,8 @@ import { join } from 'node:path';
 
 export interface RenderArgs {
   template: { id: string; version: string | undefined };
-  templateDir: string;
+  /** A local template folder; without it the template comes from the registry. */
+  templateDir: string | undefined;
   data: string;
   mapping: Record<string, string>;
   title: string;
@@ -15,7 +16,7 @@ export interface RenderArgs {
 
 const TEMPLATE_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:@(\d+\.\d+\.\d+))?$/;
 
-/** `zullumap render <template>[@<version>] --template-dir <folder> --data <file> --map slot=column --title "…" --out <folder>` */
+/** `zullumap render <template>[@<version>] [--template-dir <folder>] --data <file> --map slot=column --title "…" --out <folder>` */
 export function parseRenderArgs(argv: string[]): RenderArgs {
   const { values, positionals } = parseArgs({
     args: argv, allowPositionals: true, strict: true,
@@ -29,9 +30,6 @@ export function parseRenderArgs(argv: string[]): RenderArgs {
   const t = spec ? TEMPLATE_RE.exec(spec) : null;
   if (!t) throw new Error('Name the template: zullumap render <template>@<version>, e.g. risograph-choropleth@1.0.0');
   if (positionals.length > 1) throw new Error(`Unexpected argument "${positionals[1]}"`);
-  if (!values['template-dir']) {
-    throw new Error('The template registry is not published yet; pass the template folder with --template-dir, e.g. --template-dir templates/risograph-choropleth');
-  }
   if (!values.data) throw new Error('--data is required: the GeoJSON file to map');
   if (!values.map?.length) throw new Error('--map is required: map each template slot to a data column, e.g. --map value=<column>');
   if (!values.title) throw new Error('--title is required: the map title');
@@ -68,7 +66,8 @@ export function parseTrailerArgs(argv: string[]): TrailerArgs {
 
 export interface RemixArgs {
   source: string;
-  templateDir: string;
+  /** A local template folder; without it the template comes from the registry. */
+  templateDir: string | undefined;
   data: string;
   /** Checked after the recipe is read, so the error can show the original title. */
   title: string | undefined;
@@ -80,7 +79,7 @@ export interface RemixArgs {
   open: boolean;
 }
 
-/** `zullumap remix <map-folder | remix-link | map-page-url> --template-dir <folder> --data <file> --title "…" [--map slot=column] [--template id@version] [--out <folder>]` */
+/** `zullumap remix <map-folder | remix-link | map-page-url> [--template-dir <folder>] --data <file> --title "…" [--map slot=column] [--template id@version] [--out <folder>]` */
 export function parseRemixArgs(argv: string[]): RemixArgs {
   const { values, positionals } = parseArgs({
     args: argv, allowPositionals: true, strict: true,
@@ -93,9 +92,6 @@ export function parseRemixArgs(argv: string[]): RemixArgs {
   const source = positionals[0];
   if (!source) throw new Error('Name what to remix: a map page folder, a remix link or a map page URL');
   if (positionals.length > 1) throw new Error(`Unexpected argument "${positionals[1]}"`);
-  if (!values['template-dir']) {
-    throw new Error('The template registry is not published yet; pass the template folder with --template-dir, e.g. --template-dir templates/risograph-choropleth');
-  }
   if (!values.data) throw new Error('--data is required: the GeoJSON file with your data');
   let template: RemixArgs['template'];
   if (values.template) {

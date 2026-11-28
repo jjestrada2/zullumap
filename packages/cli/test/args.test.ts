@@ -38,8 +38,8 @@ describe('parseRenderArgs', () => {
     expect(() => parseRenderArgs([...base, '--colour', 'red'])).toThrow(/--colour/);
   });
 
-  test('explains that the registry is not published yet when --template-dir is missing', () => {
+  test('--template-dir is optional: without it the template comes from the registry', () => {
     const i = base.indexOf('--template-dir');
-    expect(() => parseRenderArgs([...base.slice(0, i), ...base.slice(i + 2)])).toThrow(/--template-dir/);
+    expect(parseRenderArgs([...base.slice(0, i), ...base.slice(i + 2)]).templateDir).toBeUndefined();
   });
 });

@@ -8,8 +8,7 @@ deck.gl + MapLibre map page you can open by double-click and share. Early previe
 ```bash
 npm install
 npm run build
-node packages/cli/bin/zullumap.js render risograph-choropleth@1.0.0 \
-  --template-dir templates/risograph-choropleth \
+node packages/cli/bin/zullumap.js render risograph-choropleth \
   --data examples/bogota-grid.geojson \
   --map value=density --map height=density --map label=cell \
   --title "Density in Bogotá (synthetic)" --out my-map
@@ -30,12 +29,18 @@ map page, and give your data and title. Template, colors, class method and count
 come from the original; class breaks and framing are re-fitted to your data:
 
 ```bash
-node packages/cli/bin/zullumap.js remix my-map --template-dir templates/risograph-choropleth \
+node packages/cli/bin/zullumap.js remix my-map \
   --data mine.geojson --title "Density in Medellín"
 ```
 
 Columns with the same names as the original's are reused; otherwise map them with `--map value=<column>`.
 The page goes to a folder named after the title (`density-in-medellin/`) unless you pass `--out`.
+
+Templates come from the registry on the gallery site (`jjestrada2.github.io/zullumap/registry/`): the CLI downloads
+a version once, checks each file's checksum and keeps it in `~/.cache/zullumap/templates/`, so it also works
+offline afterwards. A bare id such as `risograph-choropleth` means the newest version; pin one with
+`risograph-choropleth@1.0.0`. To use a template folder on your computer instead (while making one), add
+`--template-dir <folder>`.
 
 `--map` connects the template's slots to your data's columns: `value` (number, color), `height` (number,
 optional) and `label` (text, optional). `--options choices.json` overrides class method, class count,
