@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { escapeHtml, manifestSchema, serializeJsonBlock, validateTemplate, type TemplateManifest } from '@zullumap/core';
@@ -25,6 +26,7 @@ export interface SiteOptions {
 }
 
 interface Template {
+  dir: string;
   manifest: TemplateManifest;
   raw: { manifest: unknown; deck: unknown; overlay: string; basemap: Record<string, unknown> | null };
   preview: { name: string; title: string; mapping: Record<string, string>; data: unknown };
@@ -55,6 +57,7 @@ export function buildSite(o: SiteOptions): void {
   for (const [id, t] of newest) {
     write(o.outDir, `t/${id}/index.html`, templatePageHtml(t, { demo: `../${id}@${t.manifest.version}/demo.html`, base: o.base, host: o.host, client: o.assets.client }));
   }
+  writeRegistry(o.outDir, templates, newest);
   write(o.outDir, '404.html', notFoundHtml([...newest.keys()], o.base));
   write(o.outDir, 'index.html', homeHtml([...newest.values()], o.base));
 }
@@ -71,6 +74,7 @@ function loadTemplate(dir: string, folder: string): Template {
   }
   const p = json('preview/preview.json') as { name: string; title: string; data: string; mapping: Record<string, string> };
   return {
+    dir,
     manifest: manifestSchema.parse(manifest),
     raw: { manifest, deck, overlay, basemap: existsSync(join(dir, 'basemap.json')) ? json('basemap.json') as Record<string, unknown> : null },
     preview: { name: p.name, title: p.title, mapping: p.mapping, data: json(join('preview', p.data)) },
@@ -211,7 +215,31 @@ function homeHtml(templates: Template[], base: string): string {
 `;
 }
 
-function write(root: string, file: string, html: string) {
+/** Files the CLI needs to render with a template (the demo's preview data stays on the template page). */
+const REGISTRY_FILES = ['manifest.json', 'deck.json', 'overlay.html', 'basemap.json'];
+
+/**
+ * The template registry (eng review D10): `registry/<id>/<version>/` per version plus `registry/index.json` with each
+ * file's sha256, which `render` and `remix` check after downloading.
+ */
+function writeRegistry(outDir: string, templates: Template[], newest: Map<string, Template>) {
+  const index: { templates: Record<string, { newest: string; versions: Record<string, { files: Record<string, string> }> }> } = { templates: {} };
+  for (const t of templates) {
+    const { id, version } = t.manifest;
+    const files: Record<string, string> = {};
+    for (const f of REGISTRY_FILES) {
+      if (!existsSync(join(t.dir, f))) continue;
+      const body = readFileSync(join(t.dir, f));
+      write(outDir, `registry/${id}/${version}/${f}`, body);
+      files[f] = `sha256-${createHash('sha256').update(body).digest('hex')}`;
+    }
+    const entry = (index.templates[id] ??= { newest: newest.get(id)!.manifest.version, versions: {} });
+    entry.versions[version] = { files };
+  }
+  write(outDir, 'registry/index.json', JSON.stringify(index, null, 2) + '\n');
+}
+
+function write(root: string, file: string, html: string | Buffer) {
   const path = join(root, file);
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, html);

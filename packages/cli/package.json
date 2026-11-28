@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@zullumap/core": "0.1.0",
-    "@zullumap/viewer": "0.1.0"
+    "@zullumap/viewer": "0.1.0",
+    "@zullumap/gallery": "0.1.0"
   }
 }

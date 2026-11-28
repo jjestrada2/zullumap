@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { parseRemixArgs, parseRenderArgs, parseTrailerArgs } from './args';
 import { remix } from './remix';
 import { recordTrailer } from './trailer';
+import { registryOptions, resolveTemplate } from './registry';
 import { render } from './render';
 import type { PageAssets } from '@zullumap/viewer/src/page';
 
@@ -18,18 +19,18 @@ export interface Io {
 export const USAGE = `zullumap: remixable 3D map templates
 
 Usage:
-  zullumap render <template>@<version> --template-dir <folder> --data <file.geojson>
+  zullumap render <template>[@<version>] --data <file.geojson> [--template-dir <folder>]
                   --map value=<column> [--map height=<column>] [--map label=<column>]
                   --title "<title>" --out <folder> [--options <choices.json>] [--no-recipe] [--no-open]
-  zullumap remix <map-folder | remix-link | map-page-url> --template-dir <folder> --data <file.geojson>
+  zullumap remix <map-folder | remix-link | map-page-url> --data <file.geojson> [--template-dir <folder>]
                  --title "<title>" [--map slot=<column>] [--out <folder>] [--template <id>@<version>] [--no-recipe] [--no-open]
   zullumap trailer <map-folder> [--size 1080x1350] [--duration 12] [--fps 30] [--out trailer.mp4]
 
 Example:
-  zullumap render risograph-choropleth@1.0.0 --template-dir templates/risograph-choropleth \\
+  zullumap render risograph-choropleth \\
     --data examples/bogota-grid.geojson --map value=density --map height=density \\
     --title "Density in Bogotá (synthetic)" --out my-map
-  zullumap remix my-map --template-dir templates/risograph-choropleth \\
+  zullumap remix my-map \\
     --data mine.geojson --title "Density in Medellín"
   zullumap trailer my-map`;
 
@@ -61,7 +62,14 @@ export async function main(argv: string[], io: Io): Promise<number> {
     }
     if (command !== 'render') throw new Error(`Unknown command "${command}"\n\n${USAGE}`);
     const args = parseRenderArgs(rest);
-    const r = render(args, io.loadAssets());
+    let templateDir = args.templateDir, template = args.template;
+    if (!templateDir) {
+      const t = await resolveTemplate(args.template, registryOptions());
+      for (const n of t.notes) io.out(`Note: ${n}`);
+      templateDir = t.dir;
+      template = t.ref;
+    }
+    const r = render({ ...args, templateDir, template }, io.loadAssets());
     for (const w of r.warnings) io.err(`Warning: ${w}`);
     io.out(`Saved your map: ${join(r.outDir, 'index.html')}`);
     io.out(`Make a trailer: zullumap trailer ${r.outDir}`);

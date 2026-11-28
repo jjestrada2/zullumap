@@ -94,7 +94,6 @@ describe('parseRemixArgs', () => {
 
   test.each([
     [['--template-dir', 't', '--data', 'd', '--out', 'o'], /Name what to remix/],
-    [['m', '--data', 'd', '--out', 'o'], /--template-dir/],
     [['m', '--template-dir', 't', '--out', 'o'], /--data is required/],
     [['m', '--template-dir', 't', '--data', 'd', '--out', 'o', '--template', 'riso'], /--template needs a version/],
   ])('rejects %j', (argv, msg) => {
