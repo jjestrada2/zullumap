@@ -15,7 +15,7 @@ node packages/cli/bin/zullumap.js render risograph-choropleth \
 ```
 
 Then record a 4:5 fly-through video for LinkedIn (about 2 minutes on a laptop; the first run sets up
-the recording browser and ffmpeg):
+the recording browser and ffmpeg, about 300 MB):
 
 ```bash
 node packages/cli/bin/zullumap.js trailer my-map
