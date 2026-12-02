@@ -7,7 +7,9 @@ import type { RenderArgs } from './args';
 export { GALLERY_HOST } from '@zullumap/core';
 const LARGE_DATA_BYTES = 20 * 1024 * 1024;
 
-export type RenderOptions = Omit<RenderArgs, 'open' | 'options' | 'templateDir'> & {
+export type RenderOptions = Omit<RenderArgs, 'open' | 'options' | 'templateDir' | 'poster' | 'credit'> & {
+  /** Who made the data, shown in the credits line and kept in recipe.json. */
+  credit?: string;
   /** The template folder: given with --template-dir, or the registry's cached copy. */
   templateDir: string;
   /** --options file with choices. */
@@ -47,7 +49,7 @@ export function render(o: RenderOptions, assets: PageAssets): RenderResult {
 
   const html = buildPage({
     title: o.title, manifest: t.manifest, compiled, mapping: o.mapping, overlay: t.overlay,
-    basemap: t.basemap, recipe: link ? { link } : null,
+    basemap: t.basemap, recipe: link ? { link } : null, credit: o.credit,
   }, assets);
 
   const outDir = resolve(o.out);
@@ -59,6 +61,7 @@ export function render(o: RenderOptions, assets: PageAssets): RenderResult {
       template: { id: m.id, version: m.version, author: m.author, license: m.license },
       coreMajor: CORE_MAJOR, choices: compiled.choices, mapping: o.mapping, title: o.title, link,
       basemapAttribution: basemapAttribution(t.basemap),
+      ...(o.credit ? { dataCredit: o.credit } : {}),
     };
     writeFileSync(join(outDir, 'recipe.json'), JSON.stringify(recipe, null, 2) + '\n');
   }

@@ -1,0 +1,14 @@
+{
+  "template": "risograph-choropleth",
+  "title": "World population",
+  "data": "../../data/world-countries.geojson",
+  "mapping": {
+    "value": "population",
+    "height": "population",
+    "label": "name"
+  },
+  "options": {
+    "heightScale": 0.05
+  },
+  "credit": "Data: Natural Earth (public domain)"
+}

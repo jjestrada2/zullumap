@@ -12,6 +12,10 @@ export interface RenderArgs {
   options: string | undefined;
   recipe: boolean;
   open: boolean;
+  /** Also save a picture of the opening view as the page's poster and as poster.jpg (eng re-review D17). */
+  poster: boolean;
+  /** Who made the data, shown in the map's credits (needed for CC BY data). */
+  credit: string | undefined;
 }
 
 const TEMPLATE_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)(?:@(\d+\.\d+\.\d+))?$/;
@@ -23,7 +27,7 @@ export function parseRenderArgs(argv: string[]): RenderArgs {
     options: {
       'template-dir': { type: 'string' }, data: { type: 'string' }, map: { type: 'string', multiple: true },
       title: { type: 'string' }, out: { type: 'string' }, options: { type: 'string' },
-      'no-recipe': { type: 'boolean' }, 'no-open': { type: 'boolean' },
+      'no-recipe': { type: 'boolean' }, 'no-open': { type: 'boolean' }, poster: { type: 'boolean' }, credit: { type: 'string' },
     },
   });
   const spec = positionals[0];
@@ -39,6 +43,7 @@ export function parseRenderArgs(argv: string[]): RenderArgs {
   return {
     template: { id: t[1]!, version: t[2] }, templateDir: values['template-dir'], data: values.data, mapping,
     title: values.title, out: values.out, options: values.options, recipe: !values['no-recipe'], open: !values['no-open'],
+    poster: Boolean(values.poster), credit: values.credit,
   };
 }
 
@@ -77,6 +82,7 @@ export interface RemixArgs {
   out: string | undefined;
   recipe: boolean;
   open: boolean;
+  credit?: string;
 }
 
 /** `zullumap remix <map-folder | remix-link | map-page-url> [--template-dir <folder>] --data <file> --title "…" [--map slot=column] [--template id@version] [--out <folder>]` */
@@ -85,7 +91,7 @@ export function parseRemixArgs(argv: string[]): RemixArgs {
     args: argv, allowPositionals: true, strict: true,
     options: {
       'template-dir': { type: 'string' }, data: { type: 'string' }, map: { type: 'string', multiple: true },
-      title: { type: 'string' }, out: { type: 'string' }, template: { type: 'string' },
+      title: { type: 'string' }, out: { type: 'string' }, template: { type: 'string' }, credit: { type: 'string' },
       'no-recipe': { type: 'boolean' }, 'no-open': { type: 'boolean' },
     },
   });
@@ -104,6 +110,7 @@ export function parseRemixArgs(argv: string[]): RemixArgs {
     mapping: parseMaps(values.map ?? []), out: values.out, recipe: !values['no-recipe'], open: !values['no-open'],
   };
   if (template) args.template = template;
+  if (values.credit) args.credit = values.credit;
   return args;
 }
 

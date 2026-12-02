@@ -28,6 +28,8 @@ export interface Legend {
   min: number; max: number;
   /** Some features have no value: the legend shows a "no data" swatch (design D11). */
   hasNoData: boolean;
+  /** Every value is a whole number, so legend ranges don't overlap ("1–2, 3–4"). */
+  integers: boolean;
   /** Height key, when a height slot is mapped (design D11). */
   height?: { slot: string; low: number; high: number };
 }
@@ -80,7 +82,7 @@ export function compile(input: CompileInput): CompileResult {
       const c = classify(vals, choices.method, choices.classCount);
       const colors = resampleRamp(m.ramp ?? DEFAULT_RAMP, c.classCount);
       const all = prepared.values[slot] ?? [];
-      legend ??= { slot, breaks: c.breaks, classCount: c.classCount, colors, min: Math.min(...vals), max: Math.max(...vals), hasNoData: all.some(v => v === null) };
+      legend ??= { slot, breaks: c.breaks, classCount: c.classCount, colors, min: Math.min(...vals), max: Math.max(...vals), hasNoData: all.some(v => v === null), integers: vals.every(Number.isInteger) };
       return { '@@function': 'zmClassColor', slot, breaks: c.breaks, colors };
     }
     if (NUMBER_PROPS.has(key)) {

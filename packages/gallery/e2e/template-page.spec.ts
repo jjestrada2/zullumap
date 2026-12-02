@@ -144,9 +144,32 @@ test.describe('phone template page', () => {
   });
 });
 
-test('home page lists the templates', async ({ page }) => {
+test('home page: templates and example map tiles lead to their live pages', async ({ page }) => {
   await page.goto(`${origin}${BASE}/`);
-  await expect(page.getByRole('heading', { name: 'Maps can be this beautiful' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Risograph choropleth' })).toHaveAttribute('href', `${BASE}/t/risograph-choropleth/`);
+  await expect(page.getByRole('heading', { name: /Maps can be this beautiful/ })).toBeAttached();
   await expect(page.getByText('More templates are coming — publish your own')).toBeVisible();
+  await page.locator('#templates').getByRole('link', { name: 'Risograph choropleth' }).click();
+  await expect(page).toHaveURL(`${origin}${BASE}/t/risograph-choropleth/`);
+  await page.goBack();
+  await page.getByRole('link', { name: /World population/ }).click();
+  await expect(page).toHaveURL(`${origin}${BASE}/maps/world-population/`);
+  await page.waitForFunction(() => (window as any).zullumap?.isReady === true, null, { timeout: 45_000 });
+  await expect(page.locator('#zm-chrome .credits')).toContainText('Data: Natural Earth (public domain)');
 });
+
+test('home hero: the featured map fills most of the hero width', async ({ page }) => {
+  await page.goto(`${origin}${BASE}/`);
+  let demo;
+  for (let i = 0; i < 90 && !(demo = page.frames().find(f => f.url().includes('demo.html'))); i++) await page.waitForTimeout(500);
+  await demo!.waitForFunction(() => (window as any).zullumap?.motionDone === true, null, { timeout: 60_000 });
+  const share = await demo!.evaluate(() => {
+    const m = (window as any).zullumap.map;
+    const xs: number[] = [];
+    for (const f of JSON.parse(document.getElementById('zm-page')!.textContent!).features)
+      for (const ring of f.geometry.type === 'Polygon' ? [f.geometry.coordinates[0]] : f.geometry.coordinates.map((p: number[][][]) => p[0]))
+        for (const [x, y] of ring) xs.push(m.project([x, y]).x);
+    return (Math.max(...xs) - Math.min(...xs)) / innerWidth;
+  });
+  expect(share).toBeGreaterThan(0.5);
+});
+

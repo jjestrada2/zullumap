@@ -60,6 +60,15 @@ npx serve site
 Then open `/t/risograph-choropleth/`. Pages are built for the `/zullumap` path of a GitHub Pages project site,
 so locally use a server that maps `/zullumap` to `site/`, or build with `--base ""`.
 
+## Example maps
+
+The home page's example maps live in `gallery/maps/<slug>/map.json` (title, template, data file, columns, choices and
+data credit). Their data and sources are in `gallery/data/`. After changing one, regenerate its tile picture:
+
+```bash
+npm run posters
+```
+
 ## Develop
 
 ```bash

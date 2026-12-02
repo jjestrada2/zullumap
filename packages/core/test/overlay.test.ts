@@ -46,4 +46,14 @@ describe('legendRows', () => {
     const rows = legendRows({ ...legend, breaks: [1234.5678, 50000], min: 0.123456, max: 1_250_000 });
     expect(rows.map(r => r.label)).toEqual(['0.12–1,234.57', '1,234.57–50,000', '50,000–1,250,000']);
   });
+
+  test('whole-number data: each class starts after the previous one ends, so no value seems to be in two classes', () => {
+    const rows = legendRows({ breaks: [2, 4], colors: legend.colors, min: 1, max: 6, integers: true });
+    expect(rows.map(r => r.label)).toEqual(['1–2', '3–4', '5–6']);
+  });
+
+  test('a whole-number class holding a single value shows just that value', () => {
+    const rows = legendRows({ breaks: [1, 3], colors: legend.colors, min: 1, max: 6, integers: true });
+    expect(rows.map(r => r.label)).toEqual(['1', '2–3', '4–6']);
+  });
 });

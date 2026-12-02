@@ -11,5 +11,6 @@ export const recipeFileSchema = z.object({
   title: z.string(),
   link: z.string().optional(),
   basemapAttribution: z.array(z.string()).optional(),
+  dataCredit: z.string().optional(),
 });
 export type RecipeFile = z.infer<typeof recipeFileSchema>;

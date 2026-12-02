@@ -47,13 +47,22 @@ export function escapeHtml(s: string): string {
 const NUMBER = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 export const formatNumber = (n: number) => NUMBER.format(n);
 
-/** One legend row per class, labelled with its value range from the data minimum to the maximum. */
-export function legendRows(legend: { breaks: number[]; colors: RGB[]; min: number; max: number }): LegendRow[] {
+/**
+ * One legend row per class, labelled with its value range from the data minimum to the maximum. A value equal to a
+ * break belongs to the lower class, so for whole-number data each class starts at the next whole number ("1–2, 3–4").
+ */
+export function legendRows(legend: { breaks: number[]; colors: RGB[]; min: number; max: number; integers?: boolean }): LegendRow[] {
   const edges = [legend.min, ...legend.breaks, legend.max];
-  return legend.colors.map((c, i) => ({
-    color: rgbCss(c), from: edges[i]!, to: edges[i + 1]!,
-    label: `${formatNumber(edges[i]!)}–${formatNumber(edges[i + 1]!)}`,
-  }));
+  const last = legend.colors.length - 1;
+  return legend.colors.map((c, i) => {
+    let from = edges[i]!, to = edges[i + 1]!;
+    if (legend.integers) {
+      from = i === 0 ? legend.min : Math.floor(edges[i]!) + 1;
+      to = i === last ? legend.max : Math.floor(edges[i + 1]!);
+    }
+    const label = legend.integers && from === to ? formatNumber(from) : `${formatNumber(from)}–${formatNumber(to)}`;
+    return { color: rgbCss(c), from, to, label };
+  });
 }
 
 export const rgbCss = (c: RGB) => `rgb(${c[0]}, ${c[1]}, ${c[2]})`;

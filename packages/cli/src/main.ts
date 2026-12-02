@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { parseRemixArgs, parseRenderArgs, parseTrailerArgs } from './args';
 import { remix } from './remix';
-import { recordTrailer } from './trailer';
+import { capturePoster, recordTrailer } from './trailer';
 import { registryOptions, resolveTemplate } from './registry';
 import { render } from './render';
 import type { PageAssets } from '@zullumap/viewer/src/page';
@@ -21,7 +21,7 @@ export const USAGE = `zullumap: remixable 3D map templates
 Usage:
   zullumap render <template>[@<version>] --data <file.geojson> [--template-dir <folder>]
                   --map value=<column> [--map height=<column>] [--map label=<column>]
-                  --title "<title>" --out <folder> [--options <choices.json>] [--no-recipe] [--no-open]
+                  --title "<title>" --out <folder> [--options <choices.json>] [--credit "Data: …"] [--poster] [--no-recipe] [--no-open]
   zullumap remix <map-folder | remix-link | map-page-url> --data <file.geojson> [--template-dir <folder>]
                  --title "<title>" [--map slot=<column>] [--out <folder>] [--template <id>@<version>] [--no-recipe] [--no-open]
   zullumap trailer <map-folder> [--size 1080x1350] [--duration 12] [--fps 30] [--out trailer.mp4]
@@ -72,6 +72,10 @@ export async function main(argv: string[], io: Io): Promise<number> {
     const r = render({ ...args, templateDir, template }, io.loadAssets());
     for (const w of r.warnings) io.err(`Warning: ${w}`);
     io.out(`Saved your map: ${join(r.outDir, 'index.html')}`);
+    if (args.poster) {
+      const poster = await capturePoster(r.outDir, io);
+      if (poster) io.out(`Saved the poster: ${poster}`);
+    }
     io.out(`Make a trailer: zullumap trailer ${r.outDir}`);
     if (r.link) io.out(`Remix link: ${r.link}`);
     if (args.open && io.isTTY) io.open(r.page);

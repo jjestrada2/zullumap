@@ -153,3 +153,12 @@ describe('extentMeters', () => {
     expect(extentMeters(box(-180, -90, 180, 84)) / 1e6).toBeGreaterThan(35);
   });
 });
+
+describe('legend for whole-number data', () => {
+  test('marks the legend as integers when every value is a whole number', () => {
+    expect(compile(base).legend?.integers).toBe(true);
+    const frac = structuredClone(data);
+    (frac.features[0]!.properties as Record<string, unknown>).pop = 1.5;
+    expect(compile({ ...base, data: frac }).legend?.integers).toBe(false);
+  });
+});
