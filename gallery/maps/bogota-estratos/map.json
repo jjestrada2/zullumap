@@ -1,0 +1,16 @@
+{
+  "template": "risograph-choropleth",
+  "title": "Bogotá blocks by estrato",
+  "featured": true,
+  "data": "../../data/bogota-estratos.geojson",
+  "mapping": {
+    "value": "estrato",
+    "height": "estrato"
+  },
+  "options": {
+    "method": "natural",
+    "classCount": 3,
+    "heightScale": 0.03
+  },
+  "credit": "Data: Secretaría Distrital de Planeación via IDECA, CC BY 4.0"
+}

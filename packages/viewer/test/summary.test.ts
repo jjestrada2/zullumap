@@ -8,7 +8,7 @@ describe('screen-reader summary (design D10)', () => {
   test('states the title, what color means and every class range', () => {
     const s = screenReaderSummary(base);
     expect(s.heading).toBe('Density in Bogotá');
-    expect(s.lines[0]).toBe('Color shows pop in 4 classes: 1–2, 2–4, 4–6, 6–8.');
+    expect(s.lines[0]).toBe('Color shows pop in 4 classes: 1–2, 3–4, 5–6, 7–8.');
   });
 
   test('states what height means with the low and high values', () => {

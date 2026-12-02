@@ -7,12 +7,20 @@ describe('parseRenderArgs', () => {
   test('reads the template, data, slot mappings, title and output folder', () => {
     expect(parseRenderArgs([...base, '--map', 'height=h'])).toEqual({
       template: { id: 'risograph-choropleth', version: '1.0.0' }, templateDir: 't', data: 'd.geojson',
-      mapping: { value: 'pop', height: 'h' }, title: 'Hi', out: 'o', options: undefined, recipe: true, open: true,
+      mapping: { value: 'pop', height: 'h' }, title: 'Hi', out: 'o', options: undefined, recipe: true, open: true, poster: false, credit: undefined,
     });
   });
 
   test('accepts a bare template id with --template-dir (the folder decides the version)', () => {
     expect(parseRenderArgs(['risograph-choropleth', ...base.slice(1)]).template).toEqual({ id: 'risograph-choropleth', version: undefined });
+  });
+
+  test('--credit names the data source, shown in the map credits', () => {
+    expect(parseRenderArgs([...base, '--credit', 'Data: SDP Bogotá, CC BY 4.0']).credit).toBe('Data: SDP Bogotá, CC BY 4.0');
+  });
+
+  test('--poster asks for a picture of the opening view (eng re-review D17)', () => {
+    expect(parseRenderArgs([...base, '--poster']).poster).toBe(true);
   });
 
   test('handles --no-recipe, --no-open and --options', () => {

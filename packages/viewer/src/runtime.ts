@@ -92,7 +92,7 @@ function start() {
     style: (payload.basemap ?? { version: 8, sources: {}, layers: [{ id: 'paper', type: 'background', paint: { 'background-color': PAPER } }] }) as maplibregl.StyleSpecification,
     bounds: frame,
     // Fit at the view the motion ends on, so the data is fully in view when the camera comes to rest.
-    fitBoundsOptions: { padding: fitPadding(phone.matches, overlayRoot), pitch, bearing: OPEN_BEARING },
+    fitBoundsOptions: { padding: fitPadding(phone.matches, overlayRoot, Boolean(payload.demo)), pitch, bearing: OPEN_BEARING },
     minZoom: rules.zoom.min, maxZoom: rules.zoom.max, maxPitch: Math.max(rules.pitch.max, pitch),
     attributionControl: false,
     renderWorldCopies: false, // show the data once, even for world maps
@@ -145,6 +145,13 @@ function start() {
       for (const id of ['zm-overlay', 'zm-chrome']) document.getElementById(id)?.style.setProperty('visibility', visible ? 'visible' : 'hidden', 'important');
     },
     showEndCard: () => endCard.show(),
+    /** Poster (`render --poster`): no title or legend is shown, so fit the data tightly; the next renderFrame(0) uses it. */
+    frameForPoster: () => {
+      const cam = map.cameraForBounds(frame, { padding: 24, pitch: map.getPitch(), bearing: map.getBearing() });
+      if (!cam) return;
+      const c = maplibregl.LngLat.convert(cam.center!);
+      openView = { ...openView, center: [c.lng, c.lat], zoom: cam.zoom ?? openView.zoom };
+    },
   };
   const endCard = mountEndCard(payload, { safeTop: SAFE_TOP, safeBottom: SAFE_BOTTOM });
   let openView: Camera;
@@ -164,6 +171,7 @@ function start() {
     map.once('load', () => {
       chrome.setCredits(credits(payload, map));
       if (CAPTURE) frameForTrailer(map, frame, overlayRoot);
+      else if (payload.demo && !worldMap) fillWidth(map, frame);
       const c = map.getCenter();
       openView = { center: [c.lng, c.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
       map.once('idle', () => requestAnimationFrame(() => {
@@ -213,13 +221,25 @@ function frameForTrailer(map: maplibregl.Map, bounds: [[number, number], [number
   if (best) map.jumpTo({ ...best, ...opts });
 }
 
+/**
+ * Embedded demos are short and wide (the home hero): like the approved mockup, let the city fill the width and bleed past
+ * the top and bottom, zooming in by at most one level.
+ */
+function fillWidth(map: maplibregl.Map, b: [[number, number], [number, number]]) {
+  const corners = [b[0], [b[1][0], b[0][1]], b[1], [b[0][0], b[1][1]]] as [number, number][];
+  const xs = corners.map(c => map.project(c).x);
+  const share = (Math.max(...xs) - Math.min(...xs)) / map.getContainer().clientWidth;
+  if (share <= 0 || share >= 0.9) return;
+  map.jumpTo({ zoom: map.getZoom() + Math.min(1, Math.log2(0.9 / share)) });
+}
+
 /** Camera limits for world maps: centre stays within the map; zoom is limited only by minZoom/maxZoom. */
 function keepCentreOnMap(lngLat: maplibregl.LngLat, zoom: number) {
   const lng = Math.max(-180, Math.min(180, lngLat.lng)), lat = Math.max(-85, Math.min(85, lngLat.lat));
   return { center: new maplibregl.LngLat(lng, lat), zoom };
 }
 
-function fitPadding(phone: boolean, overlay: ShadowRoot) {
+function fitPadding(phone: boolean, overlay: ShadowRoot, demo = false) {
   if (CAPTURE) {
     // Frame the data between the template's title and legend, wherever the template put them.
     const title = overlay.querySelector('[data-zm-region=title]')?.getBoundingClientRect();
@@ -228,11 +248,15 @@ function fitPadding(phone: boolean, overlay: ShadowRoot) {
     const bottom = legend?.height ? innerHeight - legend.top + 16 : innerHeight * SAFE_BOTTOM + 16;
     return { top: Math.round(top), bottom: Math.round(bottom), left: 24, right: 24 };
   }
+  // Demos embedded in a page (home hero, template page) are short and wide: frame the data tightly, under the title.
+  if (demo) return phone ? { top: 96, bottom: 96, left: 8, right: 8 } : { top: 72, bottom: 40, left: 24, right: 24 };
   return phone ? { top: 120, bottom: 96, left: 16, right: 16 } : { top: 96, bottom: 120, left: 48, right: 48 };
 }
 
 function credits(p: PagePayload, map: maplibregl.Map): Node[] {
-  const parts: Node[] = [document.createTextNode(`Template ${p.manifest.id}@${p.manifest.version} by ${p.manifest.author} (${p.manifest.license})`)];
+  const parts: Node[] = [];
+  if (p.credit) parts.push(document.createTextNode(`${p.credit} · `));
+  parts.push(document.createTextNode(`Template ${p.manifest.id}@${p.manifest.version} by ${p.manifest.author} (${p.manifest.license})`));
   const sources = (map.getStyle()?.sources ?? {}) as Record<string, { attribution?: string }>;
   for (const s of Object.values(sources)) {
     if (s.attribution) parts.push(document.createTextNode(' · '), ...attributionNodes(s.attribution));

@@ -48,6 +48,13 @@ describe('render', () => {
     expect(JSON.stringify(recipe)).not.toContain(tmpdir());
   });
 
+  test('--credit is carried into the page and recipe.json (CC BY data needs its source named)', () => {
+    const o = opts({ credit: 'Data: SDP Bogotá (IDECA), CC BY 4.0' });
+    render(o, assets);
+    expect(payloadOf(o.out).credit).toBe('Data: SDP Bogotá (IDECA), CC BY 4.0');
+    expect(JSON.parse(readFileSync(join(o.out, 'recipe.json'), 'utf8')).dataCredit).toBe('Data: SDP Bogotá (IDECA), CC BY 4.0');
+  });
+
   test('--no-recipe leaves out recipe.json and the remix link', () => {
     const o = opts({ recipe: false });
     const r = render(o, assets);

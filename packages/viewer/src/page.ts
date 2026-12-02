@@ -12,6 +12,8 @@ export interface PageInput {
   recipe: { link: string } | null;
   /** Opening-view still as a data: JPEG (≤200 KB), from `trailer` or `render --poster` (eng re-review D16, D17). */
   poster?: string;
+  /** Who made the data, shown in the credits line. */
+  credit?: string;
 }
 
 export interface PageAssets {
@@ -52,6 +54,7 @@ export function makePayload(input: Omit<PageInput, 'poster'>, opts: { demo?: boo
     mapping: input.mapping, overlayHtml, basemap: input.basemap, recipe: input.recipe,
   };
   if (opts.demo) payload.demo = true;
+  if (input.credit) payload.credit = input.credit;
   return payload;
 }
 

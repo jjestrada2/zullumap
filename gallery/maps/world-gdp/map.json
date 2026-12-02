@@ -1,0 +1,15 @@
+{
+  "template": "risograph-choropleth",
+  "title": "GDP per person",
+  "data": "../../data/world-countries.geojson",
+  "mapping": {
+    "value": "gdp_per_person",
+    "height": "gdp_per_person",
+    "label": "name"
+  },
+  "options": {
+    "method": "natural",
+    "heightScale": 0.02
+  },
+  "credit": "Data: Natural Earth (public domain)"
+}

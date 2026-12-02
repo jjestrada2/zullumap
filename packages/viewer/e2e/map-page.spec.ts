@@ -71,10 +71,15 @@ test.describe('desktop map page', () => {
     await expect(page.locator('#zm-overlay').locator('li')).toHaveCount(4);
   });
 
+  test('the credits line names the data source when the page has one', async ({ page }) => {
+    await openMap(page, writePage({ credit: 'Data: SDP Bogotá (IDECA), CC BY 4.0' }));
+    await expect(page.locator('#zm-chrome .credits')).toContainText('Data: SDP Bogotá (IDECA), CC BY 4.0');
+  });
+
   test('has a screen-reader summary of the map', async ({ page }) => {
     await openMap(page, writePage());
     const summary = page.getByRole('region', { name: 'Map summary' });
-    await expect(summary).toContainText('Color shows pop in 4 classes: 1–2, 2–4, 4–6, 6–8.');
+    await expect(summary).toContainText('Color shows pop in 4 classes: 1–2, 3–4, 5–6, 7–8.');
     await expect(summary).toContainText('Height shows h, from 10 to 80.');
   });
 

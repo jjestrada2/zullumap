@@ -3,7 +3,7 @@ import { makePayload } from '@zullumap/viewer/src/page';
 
 interface DemoTemplate {
   manifest: unknown; deck: unknown; overlay: string; basemap: Record<string, unknown> | null;
-  title: string; mapping: Record<string, string>; data: unknown;
+  title: string; mapping: Record<string, string>; data: unknown; credit?: string;
 }
 
 // Runs inside the template page's demo frame, before the viewer runtime: compile the preview data with the
@@ -16,7 +16,7 @@ try {
 } catch {
   compiled = compile(base); // damaged or disallowed link: the template page explains; the demo shows the default look
 }
-const payload = makePayload({ title: t.title, manifest: t.manifest, compiled, mapping: t.mapping, overlay: t.overlay, basemap: t.basemap, recipe: null }, { demo: true });
+const payload = makePayload({ title: t.title, manifest: t.manifest, compiled, mapping: t.mapping, overlay: t.overlay, basemap: t.basemap, recipe: null, credit: t.credit }, { demo: true });
 const block = document.createElement('script');
 block.type = 'application/json';
 block.id = 'zm-page';

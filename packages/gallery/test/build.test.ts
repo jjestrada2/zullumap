@@ -79,7 +79,7 @@ describe('buildSite', () => {
     const entry = index.templates['risograph-choropleth'];
     expect(entry.newest).toBe('1.0.0');
     const files = entry.versions['1.0.0'].files as Record<string, string>;
-    expect(Object.keys(files).sort()).toEqual(['deck.json', 'manifest.json', 'overlay.html']);
+    expect(Object.keys(files).sort()).toEqual(['basemap.json', 'deck.json', 'manifest.json', 'overlay.html']);
     for (const [f, hash] of Object.entries(files)) {
       const body = readFileSync(join(o.outDir, 'registry/risograph-choropleth/1.0.0', f));
       expect(hash).toBe(`sha256-${createHash('sha256').update(body).digest('hex')}`);

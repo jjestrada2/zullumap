@@ -42,7 +42,7 @@ export async function remix(o: RemixOptions, assets: PageAssets): Promise<Render
   const { mapping, notes: mapNotes } = resolveMapping({ slots: m.slots, stored: recipe.mapping, overrides: o.mapping, columns: columnsOf(o.data) });
   const result = render({
     template: { id: wanted.id, version: wanted.version }, templateDir, data: o.data, mapping,
-    title: o.title, out: o.out ?? folderForTitle(o.title), recipe: o.recipe, choices: { ...recipe.choices },
+    title: o.title, out: o.out ?? folderForTitle(o.title), recipe: o.recipe, choices: { ...recipe.choices }, credit: o.credit,
   }, assets);
   return { ...result, notes: [...notes, ...mapNotes] };
 }

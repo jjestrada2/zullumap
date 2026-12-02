@@ -16,6 +16,8 @@ export interface PagePayload {
   basemap: Record<string, unknown> | null;
   /** Remix link; null with --no-recipe. */
   recipe: { link: string } | null;
+  /** Who made the data (e.g. "Data: SDP Bogotá, CC BY 4.0"), shown in the credits line. */
+  credit?: string;
   /** Live demo embedded in a template page: no chip or remix button, and the map waits for a tap (design D9). */
   demo?: boolean;
 }

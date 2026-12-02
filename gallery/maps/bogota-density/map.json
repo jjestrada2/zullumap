@@ -1,0 +1,14 @@
+{
+  "template": "risograph-choropleth",
+  "title": "Bogotá density by localidad, 2020",
+  "data": "../../data/bogota-localidades.geojson",
+  "mapping": {
+    "value": "density",
+    "height": "density",
+    "label": "localidad"
+  },
+  "options": {
+    "heightScale": 0.08
+  },
+  "credit": "Data: Secretaría Distrital de Planeación via IDECA, CC BY 4.0"
+}

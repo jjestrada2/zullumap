@@ -114,3 +114,20 @@ test('the end-card URL breaks only after slashes', async ({ page }) => {
   expect(lines.out.join('')).toBe(lines.text);
   for (const l of lines.out.slice(0, -1)) expect(l.endsWith('/')).toBe(true);
 });
+
+test('a poster frames the data tightly, since it shows no title or legend', async ({ page }) => {
+  await openCapture(page, gridPage());
+  const width = () => page.evaluate(() => {
+    const m = (window as any).zullumap.map;
+    const xs: number[] = [];
+    for (const f of JSON.parse(document.getElementById('zm-page')!.textContent!).features)
+      for (const [x, y] of f.geometry.coordinates[0]) xs.push(m.project([x, y]).x);
+    return (Math.max(...xs) - Math.min(...xs)) / innerWidth;
+  });
+  await page.evaluate(() => (window as any).zullumap.renderFrame(0));
+  const framed = await width();
+  await page.evaluate(() => (window as any).zullumap.frameForPoster());
+  await page.evaluate(() => (window as any).zullumap.renderFrame(0));
+  expect(await width()).toBeGreaterThan(Math.max(framed, 0.8));
+});
+
