@@ -1,14 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { withPoster } from '@zullumap/viewer/src/page';
 import type { TrailerArgs } from './args';
 import { encodeArgs, framePlan } from './trailer-plan';
+import { findVideoTools } from './video-tools';
 
-const require = createRequire(import.meta.url);
 const MAX_POSTER_BYTES = 200 * 1024;
 /** Pages render at half size and 2× density, so text and the QR are sized for phones watching a 1080 px video. */
 const DPR = 2;
@@ -22,10 +21,10 @@ export async function recordTrailer(a: TrailerArgs, io: TrailerIo): Promise<{ ou
   if (!existsSync(index) || !readFileSync(index, 'utf8').includes('id="zm-page"')) {
     throw new Error(`No zullumap map in ${dir} (make one with zullumap render)`);
   }
-  const { chromium, ffmpeg } = await videoTools(io);
+  const { chromium, ffmpeg, playwrightCli } = await findVideoTools(io);
   const plan = framePlan(a);
   const frames = mkdtempSync(join(tmpdir(), 'zm-frames-'));
-  const browser = await launch(chromium, io);
+  const browser = await launch(chromium, playwrightCli, io);
   try {
     const context = await browser.newContext({ viewport: { width: a.width / DPR, height: a.height / DPR }, deviceScaleFactor: DPR });
     // Only the page itself, its basemap and fonts load while recording (trust model).
@@ -74,7 +73,7 @@ export async function recordTrailer(a: TrailerArgs, io: TrailerIo): Promise<{ ou
   }
 }
 
-async function posterJpeg(page: import('playwright').Page): Promise<string | null> {
+async function posterJpeg(page: Awaited<ReturnType<Awaited<ReturnType<Chromium['launch']>>['newPage']>>): Promise<string | null> {
   for (const quality of [80, 70, 60, 50, 40]) {
     const buf = await page.screenshot({ type: 'jpeg', quality });
     if (buf.length <= MAX_POSTER_BYTES) return `data:image/jpeg;base64,${buf.toString('base64')}`;
@@ -96,30 +95,18 @@ function allowedHosts(html: string): Set<string> {
   return hosts;
 }
 
-/** Playwright's Chromium and ffmpeg; installed on the first trailer run (design re-review D7). */
-async function videoTools(io: TrailerIo) {
-  let ffmpeg = require('ffmpeg-static') as string | null;
-  if (!ffmpeg || !existsSync(ffmpeg)) {
-    io.err('Setting up video tools (one time, ~150 MB)…');
-    const r = spawnSync(process.execPath, [require.resolve('ffmpeg-static/install.js')], { stdio: 'inherit' });
-    ffmpeg = require('ffmpeg-static') as string | null;
-    if (r.status !== 0 || !ffmpeg || !existsSync(ffmpeg)) throw new Error('Could not install ffmpeg; check your internet connection and run the trailer again');
-  }
-  const { chromium } = await import('playwright');
-  return { chromium, ffmpeg };
-}
+type Chromium = import('./video-tools').VideoTools['chromium'];
 
-type Chromium = typeof import('playwright').chromium;
-
-/** GPU WebGL on macOS (ANGLE Metal, spike T1: ~300 ms/frame); software WebGL elsewhere. Installs Chromium if missing. */
-async function launch(chromium: Chromium, io: TrailerIo) {
+/** GPU WebGL on macOS (ANGLE Metal, spike T1: ~300 ms/frame); software WebGL elsewhere. Downloads Chromium if missing. */
+async function launch(chromium: Chromium, playwrightCli: string, io: TrailerIo) {
   const args = process.platform === 'darwin' ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] : [];
   try {
     return await chromium.launch({ args });
   } catch (e) {
     if (!/Executable doesn't exist|install/i.test((e as Error).message)) throw e;
-    io.err('Setting up video tools (one time, ~150 MB)…');
-    const r = spawnSync(process.execPath, [require.resolve('playwright/cli.js'), 'install', 'chromium'], { stdio: 'inherit' });
+    io.err('Downloading the recording browser (one time, about 200 MB)…');
+    // Headless recording only needs Chromium's headless shell, not the full browser (about a third of the download).
+    const r = spawnSync(process.execPath, [playwrightCli, 'install', 'chromium', '--only-shell'], { stdio: 'inherit' });
     if (r.status !== 0) throw new Error('Could not install the recording browser; check your internet connection and run the trailer again');
     return chromium.launch({ args });
   }

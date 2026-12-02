@@ -214,7 +214,7 @@ Decisions from /plan-design-review; each line cites its decision.
 ## Open Questions
 
 - **The inspiration map:** which community map and author inspired the project, and what its look teaches about the first template (to credit it and study it, not to fork it).
-- **License:** MIT vs Apache 2.0 for the engine; a default license for community templates (e.g. CC BY 4.0) so authors get credit when remixed.
+- **License:** settled 2026-11-28: the engine (core, viewer, CLI, gallery) is MIT. Open: the default license for community templates (the first template uses CC BY 4.0, so authors get credit when remixed).
 - **Basemap licensing and hosting cost:** attribution flow into every template's credits, and who pays planet PMTiles bandwidth if usage grows.
 - **Raster and terrain path:** Cloud-Optimized GeoTIFF from GEE exports and DEM terrain; what adaptation rules they need.
 - **three.js custom layers:** settled by eng review D3 (templates may ship `effects.js`); open: which plugin-interface version to freeze for v1.
